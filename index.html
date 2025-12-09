@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Hasan İçin Merge Oyunu</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #0f172a;
+      color: #e5e7eb;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .game {
+      width: min(1100px, 100vw - 20px);
+      background: #020617;
+      border-radius: 16px;
+      padding: 16px 18px 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+      border: 1px solid #1f2937;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #1f2937;
+      margin-bottom: 10px;
+    }
+
+    header h1 {
+      font-size: 20px;
+      margin: 0;
+    }
+
+    header .subtitle {
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    .level-badge {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: linear-gradient(to right, #f97316, #facc15);
+      color: #111827;
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 200px 1fr 260px;
+      gap: 10px;
+    }
+
+    .panel {
+      background: radial-gradient(circle at top left, #111827, #020617 60%);
+      border-radius: 12px;
+      padding: 10px;
+      border: 1px solid #111827;
+      min-height: 180px;
+    }
+
+    .panel h2 {
+      font-size: 14px;
+      margin: 0 0 6px;
+      color: #e5e7eb;
+    }
+
+    .panel p,
+    .panel small {
+      font-size: 12px;
+      color: #9ca3af;
+      margin: 2px 0;
+    }
+
+    .producers-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .producer {
+      border-radius: 12px;
+      padding: 8px;
+      border: 1px solid #1f2937;
+      background: #020617;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .producer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .producer-name {
+      font-weight: 600;
+    }
+
+    .producer-status {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #111827;
+      color: #9ca3af;
+    }
+
+    .producer-status.unlocked {
+      background: rgba(52, 211, 153, 0.12);
+      color: #6ee7b7;
+    }
+
+    .producer-status.locked {
+      background: rgba(148, 163, 184, 0.12);
+      color: #9ca3af;
+    }
+
+    .producer button {
+      margin-top: 4px;
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 999px;
+      border: none;
+      font-size: 12px;
+      cursor: pointer;
+      background: linear-gradient(to right, #f97316, #facc15);
+      color: #111827;
+      font-weight: 600;
+      transition: transform 0.05s ease, box-shadow 0.1s ease;
+    }
+
+    .producer button:disabled {
+      cursor: not-allowed;
+      opacity: 0.4;
+      background: #111827;
+      color: #6b7280;
+      box-shadow: none;
+    }
+
+    .producer button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(248, 250, 252, 0.12);
+    }
+
+    /* Board */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid #111827;
+      background: radial-gradient(circle at top, #111827, #020617 60%);
+      min-height: 220px;
+    }
+
+    .cell {
+      background: rgba(15, 23, 42, 0.85);
+      border-radius: 10px;
+      border: 1px solid #111827;
+      position: relative;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .cell:hover {
+      border-color: #4b5563;
+    }
+
+    .item {
+      padding: 6px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      border: 1px solid #1f2937;
+      background: #020617;
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.1s ease;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    }
+
+    .item-ring {
+      background: radial-gradient(circle at top, #f97316, #7c2d12);
+      border-color: rgba(248, 250, 252, 0.15);
+      color: #fefce8;
+    }
+
+    .item-leaf {
+      background: radial-gradient(circle at top, #22c55e, #14532d);
+      border-color: rgba(187, 247, 208, 0.2);
+      color: #dcfce7;
+    }
+
+    .item-final {
+      box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.5), 0 0 30px rgba(250, 204, 21, 0.35);
+    }
+
+    .item-level {
+      font-size: 10px;
+      opacity: 0.85;
+    }
+
+    .selected {
+      outline: 2px solid #facc15;
+      outline-offset: 2px;
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(0,0,0,0.7);
+    }
+
+    /* Orders panel */
+    .order-box {
+      border-radius: 10px;
+      padding: 8px;
+      border: 1px solid #1f2937;
+      background: #020617;
+      margin-top: 4px;
+      font-size: 12px;
+    }
+
+    .order-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .order-label {
+      color: #9ca3af;
+      font-size: 11px;
+    }
+
+    .order-value {
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .order-desc {
+      margin-top: 4px;
+      color: #e5e7eb;
+      font-size: 12px;
+    }
+
+    .deliver-btn {
+      margin-top: 8px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      background: linear-gradient(to right, #22c55e, #a3e635);
+      color: #052e16;
+      transition: transform 0.05s ease, box-shadow 0.08s ease;
+    }
+
+    .deliver-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(34, 197, 94, 0.4);
+    }
+
+    .deliver-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.4;
+      background: #111827;
+      color: #6b7280;
+      box-shadow: none;
+    }
+
+    .log {
+      margin-top: 10px;
+      max-height: 120px;
+      overflow-y: auto;
+      font-size: 11px;
+      padding-right: 4px;
+    }
+
+    .log-entry {
+      margin-bottom: 4px;
+      color: #9ca3af;
+    }
+
+    footer {
+      margin-top: 8px;
+      font-size: 10px;
+      color: #6b7280;
+      text-align: right;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game">
+    <header>
+      <div>
+        <h1>Merge Oyunu – Hasan İçin</h1>
+        <div class="subtitle">Level-by-level Travel Town tarzı mini prototip</div>
+      </div>
+      <div class="level-badge" id="levelBadge">Seviye 1 – Zincir</div>
+    </header>
+
+    <main class="layout">
+      <!-- Producers -->
+      <section class="panel">
+        <h2>Üreticiler</h2>
+        <p>Üreticilere tıkla, çıkan parçaları ortadaki alanda birleştir.</p>
+        <div class="producers-list">
+          <div class="producer" id="producerRing">
+            <div class="producer-header">
+              <span class="producer-name">Zincir Üreticisi</span>
+              <span class="producer-status unlocked" id="producerRingStatus">Açık</span>
+            </div>
+            <small>Küçük halkalar üretir. Aynı halkaları birleştirerek zincir elde et.</small>
+            <button id="btnProduceRing">Halka Üret</button>
+          </div>
+
+          <div class="producer" id="producerLeaf">
+            <div class="producer-header">
+              <span class="producer-name">Kenevir Üreticisi</span>
+              <span class="producer-status locked" id="producerLeafStatus">Kilidi Kapalı</span>
+            </div>
+            <small>Küçük kenevir yapraklarını birleştirerek kenevir elde et.</small>
+            <button id="btnProduceLeaf" disabled>Yaprak Üret</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Board -->
+      <section class="panel">
+        <h2>Oyun Alanı</h2>
+        <p>Bir parçaya tıkla → sonra taşıyacağın hücreye tıkla.  
+          Aynı tür ve seviyedeki iki parçayı üst üste getirirsen birleşir.</p>
+        <div class="board" id="board"></div>
+      </section>
+
+      <!-- Orders -->
+      <section class="panel">
+        <h2>Siparişler</h2>
+        <div class="order-box">
+          <div class="order-row">
+            <div>
+              <div class="order-label">Aktif sipariş</div>
+              <div class="order-value" id="orderName"></div>
+            </div>
+            <div>
+              <div class="order-label">Gereken</div>
+              <div class="order-value" id="orderRequired"></div>
+            </div>
+          </div>
+          <div class="order-row">
+            <div>
+              <div class="order-label">Teslim edilen</div>
+              <div class="order-value" id="orderDelivered">0</div>
+            </div>
+          </div>
+          <div class="order-desc" id="orderDescription"></div>
+          <button class="deliver-btn" id="btnDeliver">Siparişi Teslim Et</button>
+        </div>
+
+        <div class="log" id="log"></div>
+      </section>
+    </main>
+
+    <footer>
+      Basit prototip – gerçek oyunun iskeleti. Geliştirilebilir.
+    </footer>
+  </div>
+
+  <script>
+    // ---------------------------
+    // OYUN DURUMU
+    // ---------------------------
+    const state = {
+      level: 1,
+      selectedItem: null,
+      order: {
+        target: "chain",   // "chain" veya "hemp"
+        name: "Zincir",
+        required: 1,
+        delivered: 0,
+        description: "Zincirlerinden kurtulman lazım."
+      }
+    };
+
+    const boardEl = document.getElementById("board");
+    const logEl = document.getElementById("log");
+
+    const orderNameEl = document.getElementById("orderName");
+    const orderRequiredEl = document.getElementById("orderRequired");
+    const orderDeliveredEl = document.getElementById("orderDelivered");
+    const orderDescriptionEl = document.getElementById("orderDescription");
+    const levelBadgeEl = document.getElementById("levelBadge");
+
+    const btnProduceRing = document.getElementById("btnProduceRing");
+    const btnProduceLeaf = document.getElementById("btnProduceLeaf");
+    const producerLeafStatus = document.getElementById("producerLeafStatus");
+    const producerRingStatus = document.getElementById("producerRingStatus");
+    const btnDeliver = document.getElementById("btnDeliver");
+
+    // ---------------------------
+    // BOARD OLUŞTURMA
+    // ---------------------------
+    function initBoard() {
+      boardEl.innerHTML = "";
+      for (let i = 0; i < 16; i++) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.dataset.index = i;
+        cell.addEventListener("click", () => onCellClick(cell));
+        boardEl.appendChild(cell);
+      }
+    }
+
+    // ---------------------------
+    // LOG
+    // ---------------------------
+    function addLog(msg) {
+      const div = document.createElement("div");
+      div.className = "log-entry";
+      div.textContent = "• " + msg;
+      logEl.prepend(div);
+    }
+
+    // ---------------------------
+    // ITEM OLUŞTURMA
+    // type: "ring" | "leaf"
+    // level: 1 (küçük), 2 (orta), 3 (büyük), 4 (son ürün)
+    // ---------------------------
+    function createItem(type, level) {
+      const item = document.createElement("div");
+      item.classList.add("item");
+      if (type === "ring") item.classList.add("item-ring");
+      if (type === "leaf") item.classList.add("item-leaf");
+      if (level === 4) item.classList.add("item-final");
+
+      item.dataset.type = type;
+      item.dataset.level = String(level);
+
+      // Label
+      const label = document.createElement("span");
+      if (type === "ring") {
+        if (level === 1) label.textContent = "Küçük Halka";
+        else if (level === 2) label.textContent = "Orta Halka";
+        else if (level === 3) label.textContent = "Büyük Halka";
+        else label.textContent = "Zincir";
+      } else if (type === "leaf") {
+        if (level === 1) label.textContent = "Küçük Yaprak";
+        else if (level === 2) label.textContent = "Orta Yaprak";
+        else if (level === 3) label.textContent = "Büyük Yaprak";
+        else label.textContent = "Kenevir";
+      }
+
+      const lvl = document.createElement("span");
+      lvl.className = "item-level";
+      if (level === 4) lvl.textContent = "Final";
+      else lvl.textContent = "Seviye " + level;
+
+      item.appendChild(label);
+      item.appendChild(lvl);
+
+      item.addEventListener("click", (ev) => {
+        ev.stopPropagation(); // hücre click'i tetiklenmesin
+        onItemClick(item);
+      });
+
+      return item;
+    }
+
+    // ---------------------------
+    // BOŞ HÜCRE BULMA
+    // ---------------------------
+    function getEmptyCell() {
+      const cells = Array.from(document.querySelectorAll(".cell"));
+      return cells.find(c => c.children.length === 0) || null;
+    }
+
+    // ---------------------------
+    // PRODUCER AKSİYONLARI
+    // ---------------------------
+    btnProduceRing.addEventListener("click", () => {
+      const cell = getEmptyCell();
+      if (!cell) {
+        addLog("Boş alan kalmadı. Birleşim yapman gerekiyor.");
+        return;
+      }
+      const item = createItem("ring", 1);
+      cell.appendChild(item);
+      addLog("Küçük halka üretildi.");
+    });
+
+    btnProduceLeaf.addEventListener("click", () => {
+      if (btnProduceLeaf.disabled) return;
+      const cell = getEmptyCell();
+      if (!cell) {
+        addLog("Boş alan kalmadı. Birleştirmen lazım.");
+        return;
+      }
+      const item = createItem("leaf", 1);
+      cell.appendChild(item);
+      addLog("Küçük kenevir yaprağı üretildi.");
+    });
+
+    // ---------------------------
+    // ITEM SEÇME / TAŞIMA / BİRLEŞTİRME
+    // ---------------------------
+    function clearSelection() {
+      if (state.selectedItem) {
+        state.selectedItem.classList.remove("selected");
+        state.selectedItem = null;
+      }
+    }
+
+    function onItemClick(item) {
+      // Eğer o item zaten seçili ise, seçimi kaldır
+      if (state.selectedItem === item) {
+        clearSelection();
+        return;
+      }
+      // Eğer başka bir item seçiliyse ve aynı tür + seviye ise merge dene
+      if (state.selectedItem) {
+        tryMerge(state.selectedItem, item);
+        return;
+      }
+      // Hiç seçim yoksa, bunu seç
+      state.selectedItem = item;
+      item.classList.add("selected");
+    }
+
+    function onCellClick(cell) {
+      // Eğer bir item seçili ise ve bu hücre boşsa → taşı
+      if (state.selectedItem && cell.children.length === 0) {
+        cell.appendChild(state.selectedItem);
+        clearSelection();
+      } else {
+        // Hücre doluysa ve seçili item yoksa, hücredeki item'ı seç
+        if (!state.selectedItem && cell.children.length > 0) {
+          const item = cell.children[0];
+          onItemClick(item);
+        } else if (state.selectedItem && cell.children.length > 0) {
+          // Seçili item var ve başka itemlı hücreye tıkladı → merge dene
+          const targetItem = cell.children[0];
+          tryMerge(state.selectedItem, targetItem);
+        }
+      }
+    }
+
+    function tryMerge(a, b) {
+      if (!a || !b) return;
+      if (a === b) return;
+
+      const typeA = a.dataset.type;
+      const typeB = b.dataset.type;
+      const levelA = parseInt(a.dataset.level, 10);
+      const levelB = parseInt(b.dataset.level, 10);
+
+      if (typeA === typeB && levelA === levelB && levelA < 4) {
+        // Merge mümkün
+        const newLevel = levelA + 1;
+        // Hangi item kalacak? b kalsın, a yok olsun
+        const parentB = b.parentElement;
+        a.parentElement && a.parentElement.removeChild(a);
+
+        const newItem = createItem(typeA, newLevel);
+        parentB.replaceChild(newItem, b);
+
+        clearSelection();
+
+        if (newLevel === 4) {
+          if (typeA === "ring") {
+            addLog("Zincir oluşturuldu!");
+          } else if (typeA === "leaf") {
+            addLog("Kenevir oluşturuldu!");
+          }
+        } else {
+          addLog("Seviye " + (newLevel) + " parça oluşturuldu.");
+        }
+      } else {
+        // Uygun değil → yeni item'ı seç
+        clearSelection();
+        state.selectedItem = b;
+        b.classList.add("selected");
+      }
+    }
+
+    // ---------------------------
+    // SİPARİŞ / LEVEL SİSTEMİ
+    // ---------------------------
+    function refreshOrderUI() {
+      orderNameEl.textContent = state.order.name;
+      orderRequiredEl.textContent = state.order.required;
+      orderDeliveredEl.textContent = state.order.delivered;
+      orderDescriptionEl.textContent = state.order.description;
+    }
+
+    function findAndConsumeOne(target) {
+      const items = Array.from(document.querySelectorAll(".item"));
+      const item = items.find(i => {
+        const type = i.dataset.type;
+        const level = parseInt(i.dataset.level, 10);
+        if (target === "chain") {
+          return type === "ring" && level === 4;
+        }
+        if (target === "hemp") {
+          return type === "leaf" && level === 4;
+        }
+        return false;
+      });
+
+      if (!item) return false;
+      const parent = item.parentElement;
+      parent && parent.removeChild(item);
+      return true;
+    }
+
+    btnDeliver.addEventListener("click", () => {
+      const target = state.order.target;
+      const ok = findAndConsumeOne(target);
+      if (!ok) {
+        addLog("Teslim etmek için gerekli final ürünü bulamadım.");
+        return;
+      }
+      state.order.delivered += 1;
+      refreshOrderUI();
+      addLog(state.order.name + " siparişi teslim edildi.");
+
+      if (state.order.delivered >= state.order.required) {
+        // Level tamamlandı
+        onLevelCompleted();
+      }
+    });
+
+    function onLevelCompleted() {
+      if (state.level === 1) {
+        addLog("Seviye 1 tamamlandı! Kenevir Üreticisi açıldı.");
+        // Level 2'ye geç
+        state.level = 2;
+        levelBadgeEl.textContent = "Seviye 2 – Kenevir";
+
+        // Kenevir üreticisini aç
+        btnProduceLeaf.disabled = false;
+        producerLeafStatus.textContent = "Açık";
+        producerLeafStatus.classList.remove("locked");
+        producerLeafStatus.classList.add("unlocked");
+
+        // Yeni sipariş: kenevir
+        state.order = {
+          target: "hemp",
+          name: "Kenevir",
+          required: 1,
+          delivered: 0,
+          description: "Şimdi biraz daha ciddi bir üretime geçiyoruz."
+        };
+        refreshOrderUI();
+        alert("Seviye 1 tamamlandı! Şimdi Seviye 2: Kenevir.");
+      } else if (state.level === 2) {
+        addLog("Seviye 2 tamamlandı! (Buradan sonrası senin tasarımına açık.)");
+        alert("Seviye 2 tamamlandı. Level 3'ü birlikte tasarlayacağız. 🙂");
+        // Burada ileride Level 3 mantığını kurabiliriz.
+      }
+    }
+
+    // ---------------------------
+    // BAŞLANGIÇ
+    // ---------------------------
+    function initGame() {
+      initBoard();
+      refreshOrderUI();
+      addLog("Oyun başlatıldı. Seviye 1: Zincir üret.");
+    }
+
+    initGame();
+  </script>
+</body>
+</html>
