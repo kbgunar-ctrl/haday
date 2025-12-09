@@ -36,6 +36,7 @@
       padding-bottom: 10px;
       border-bottom: 1px solid #1f2937;
       margin-bottom: 10px;
+      gap: 10px;
     }
 
     header h1 {
@@ -48,6 +49,12 @@
       color: #9ca3af;
     }
 
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .level-badge {
       padding: 6px 10px;
       border-radius: 999px;
@@ -55,11 +62,31 @@
       color: #111827;
       font-weight: 600;
       font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .mine-btn {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid #1f2937;
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .mine-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .mine-btn:not(:disabled):hover {
+      background: #111827;
     }
 
     .layout {
       display: grid;
-      grid-template-columns: 200px 1fr 260px;
+      grid-template-columns: 220px 1fr 260px;
       gap: 10px;
     }
 
@@ -210,6 +237,12 @@
       color: #dcfce7;
     }
 
+    .item-ore {
+      background: radial-gradient(circle at top, #6b7280, #020617);
+      border-color: rgba(229, 231, 235, 0.2);
+      color: #e5e7eb;
+    }
+
     .item-final {
       box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.5), 0 0 30px rgba(250, 204, 21, 0.35);
     }
@@ -309,6 +342,16 @@
       .layout {
         grid-template-columns: 1fr;
       }
+
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .header-right {
+        align-self: stretch;
+        justify-content: space-between;
+      }
     }
   </style>
 </head>
@@ -317,9 +360,12 @@
     <header>
       <div>
         <h1>Merge Oyunu – Hasan İçin</h1>
-        <div class="subtitle">Level-by-level Travel Town tarzı mini prototip</div>
+        <div class="subtitle">Zincir → Yeşil → Maden Bileti → Maden Adası</div>
       </div>
-      <div class="level-badge" id="levelBadge">Seviye 1 – Zincir</div>
+      <div class="header-right">
+        <button class="mine-btn" id="btnMine" disabled>Maden Adası (kilitli)</button>
+        <div class="level-badge" id="levelBadge">Seviye 1 – Zincir</div>
+      </div>
     </header>
 
     <main class="layout">
@@ -339,11 +385,20 @@
 
           <div class="producer" id="producerLeaf">
             <div class="producer-header">
-              <span class="producer-name">Kenevir Üreticisi</span>
+              <span class="producer-name">Yeşil Üreticisi</span>
               <span class="producer-status locked" id="producerLeafStatus">Kilidi Kapalı</span>
             </div>
-            <small>Küçük kenevir yapraklarını birleştirerek kenevir elde et.</small>
+            <small>Küçük yeşil yaprakları birleştirerek Yeşil elde et.</small>
             <button id="btnProduceLeaf" disabled>Yaprak Üret</button>
+          </div>
+
+          <div class="producer" id="producerOre">
+            <div class="producer-header">
+              <span class="producer-name">Cevher Üreticisi</span>
+              <span class="producer-status locked" id="producerOreStatus">Kilidi Kapalı</span>
+            </div>
+            <small>Küçük cevher parçalarını birleştirerek Maden Bileti elde et.</small>
+            <button id="btnProduceOre" disabled>Cevher Üret</button>
           </div>
         </div>
       </section>
@@ -397,7 +452,7 @@
       level: 1,
       selectedItem: null,
       order: {
-        target: "chain",   // "chain" veya "hemp"
+        target: "chain",   // "chain" | "hemp" | "ticket"
         name: "Zincir",
         required: 1,
         delivered: 0,
@@ -416,9 +471,14 @@
 
     const btnProduceRing = document.getElementById("btnProduceRing");
     const btnProduceLeaf = document.getElementById("btnProduceLeaf");
+    const btnProduceOre = document.getElementById("btnProduceOre");
+
     const producerLeafStatus = document.getElementById("producerLeafStatus");
     const producerRingStatus = document.getElementById("producerRingStatus");
+    const producerOreStatus = document.getElementById("producerOreStatus");
+
     const btnDeliver = document.getElementById("btnDeliver");
+    const btnMine = document.getElementById("btnMine");
 
     // ---------------------------
     // BOARD OLUŞTURMA
@@ -446,7 +506,7 @@
 
     // ---------------------------
     // ITEM OLUŞTURMA
-    // type: "ring" | "leaf"
+    // type: "ring" | "leaf" | "ore"
     // level: 1 (küçük), 2 (orta), 3 (büyük), 4 (son ürün)
     // ---------------------------
     function createItem(type, level) {
@@ -454,12 +514,12 @@
       item.classList.add("item");
       if (type === "ring") item.classList.add("item-ring");
       if (type === "leaf") item.classList.add("item-leaf");
+      if (type === "ore") item.classList.add("item-ore");
       if (level === 4) item.classList.add("item-final");
 
       item.dataset.type = type;
       item.dataset.level = String(level);
 
-      // Label
       const label = document.createElement("span");
       if (type === "ring") {
         if (level === 1) label.textContent = "Küçük Halka";
@@ -470,7 +530,12 @@
         if (level === 1) label.textContent = "Küçük Yaprak";
         else if (level === 2) label.textContent = "Orta Yaprak";
         else if (level === 3) label.textContent = "Büyük Yaprak";
-        else label.textContent = "Kenevir";
+        else label.textContent = "Yeşil";
+      } else if (type === "ore") {
+        if (level === 1) label.textContent = "Küçük Cevher";
+        else if (level === 2) label.textContent = "Orta Cevher";
+        else if (level === 3) label.textContent = "Büyük Cevher";
+        else label.textContent = "Maden Bileti";
       }
 
       const lvl = document.createElement("span");
@@ -482,7 +547,7 @@
       item.appendChild(lvl);
 
       item.addEventListener("click", (ev) => {
-        ev.stopPropagation(); // hücre click'i tetiklenmesin
+        ev.stopPropagation();
         onItemClick(item);
       });
 
@@ -520,7 +585,24 @@
       }
       const item = createItem("leaf", 1);
       cell.appendChild(item);
-      addLog("Küçük kenevir yaprağı üretildi.");
+      addLog("Küçük yeşil yaprak üretildi.");
+    });
+
+    btnProduceOre.addEventListener("click", () => {
+      if (btnProduceOre.disabled) return;
+      const cell = getEmptyCell();
+      if (!cell) {
+        addLog("Boş alan kalmadı. Birleştirmen lazım.");
+        return;
+      }
+      const item = createItem("ore", 1);
+      cell.appendChild(item);
+      addLog("Küçük cevher üretildi.");
+    });
+
+    btnMine.addEventListener("click", () => {
+      if (btnMine.disabled) return;
+      alert("Maden Adası hazır. Bir sonraki adımda buraya ayrı bir ada ekranı ekleyeceğiz. Şu an biletin cebinde. 🙂");
     });
 
     // ---------------------------
@@ -534,33 +616,27 @@
     }
 
     function onItemClick(item) {
-      // Eğer o item zaten seçili ise, seçimi kaldır
       if (state.selectedItem === item) {
         clearSelection();
         return;
       }
-      // Eğer başka bir item seçiliyse ve aynı tür + seviye ise merge dene
       if (state.selectedItem) {
         tryMerge(state.selectedItem, item);
         return;
       }
-      // Hiç seçim yoksa, bunu seç
       state.selectedItem = item;
       item.classList.add("selected");
     }
 
     function onCellClick(cell) {
-      // Eğer bir item seçili ise ve bu hücre boşsa → taşı
       if (state.selectedItem && cell.children.length === 0) {
         cell.appendChild(state.selectedItem);
         clearSelection();
       } else {
-        // Hücre doluysa ve seçili item yoksa, hücredeki item'ı seç
         if (!state.selectedItem && cell.children.length > 0) {
           const item = cell.children[0];
           onItemClick(item);
         } else if (state.selectedItem && cell.children.length > 0) {
-          // Seçili item var ve başka itemlı hücreye tıkladı → merge dene
           const targetItem = cell.children[0];
           tryMerge(state.selectedItem, targetItem);
         }
@@ -577,9 +653,7 @@
       const levelB = parseInt(b.dataset.level, 10);
 
       if (typeA === typeB && levelA === levelB && levelA < 4) {
-        // Merge mümkün
         const newLevel = levelA + 1;
-        // Hangi item kalacak? b kalsın, a yok olsun
         const parentB = b.parentElement;
         a.parentElement && a.parentElement.removeChild(a);
 
@@ -592,13 +666,14 @@
           if (typeA === "ring") {
             addLog("Zincir oluşturuldu!");
           } else if (typeA === "leaf") {
-            addLog("Kenevir oluşturuldu!");
+            addLog("Yeşil oluşturuldu!");
+          } else if (typeA === "ore") {
+            addLog("Maden Bileti oluşturuldu!");
           }
         } else {
           addLog("Seviye " + (newLevel) + " parça oluşturuldu.");
         }
       } else {
-        // Uygun değil → yeni item'ı seç
         clearSelection();
         state.selectedItem = b;
         b.classList.add("selected");
@@ -626,6 +701,9 @@
         if (target === "hemp") {
           return type === "leaf" && level === 4;
         }
+        if (target === "ticket") {
+          return type === "ore" && level === 4;
+        }
         return false;
       });
 
@@ -647,38 +725,58 @@
       addLog(state.order.name + " siparişi teslim edildi.");
 
       if (state.order.delivered >= state.order.required) {
-        // Level tamamlandı
         onLevelCompleted();
       }
     });
 
     function onLevelCompleted() {
       if (state.level === 1) {
-        addLog("Seviye 1 tamamlandı! Kenevir Üreticisi açıldı.");
-        // Level 2'ye geç
+        // Level 1 → Level 2 (Yeşil)
+        addLog("Seviye 1 tamamlandı! Yeşil Üreticisi açıldı.");
         state.level = 2;
-        levelBadgeEl.textContent = "Seviye 2 – Kenevir";
+        levelBadgeEl.textContent = "Seviye 2 – Yeşil";
 
-        // Kenevir üreticisini aç
         btnProduceLeaf.disabled = false;
         producerLeafStatus.textContent = "Açık";
         producerLeafStatus.classList.remove("locked");
         producerLeafStatus.classList.add("unlocked");
 
-        // Yeni sipariş: kenevir
         state.order = {
           target: "hemp",
-          name: "Kenevir",
+          name: "Yeşil",
           required: 1,
           delivered: 0,
           description: "Şimdi biraz daha ciddi bir üretime geçiyoruz."
         };
         refreshOrderUI();
-        alert("Seviye 1 tamamlandı! Şimdi Seviye 2: Kenevir.");
+        alert("Seviye 1 tamamlandı! Şimdi Seviye 2: Yeşil.");
       } else if (state.level === 2) {
-        addLog("Seviye 2 tamamlandı! (Buradan sonrası senin tasarımına açık.)");
-        alert("Seviye 2 tamamlandı. Level 3'ü birlikte tasarlayacağız. 🙂");
-        // Burada ileride Level 3 mantığını kurabiliriz.
+        // Level 2 → Level 3 (Maden Bileti)
+        addLog("Seviye 2 tamamlandı! Cevher Üreticisi açıldı.");
+        state.level = 3;
+        levelBadgeEl.textContent = "Seviye 3 – Maden Bileti";
+
+        btnProduceOre.disabled = false;
+        producerOreStatus.textContent = "Açık";
+        producerOreStatus.classList.remove("locked");
+        producerOreStatus.classList.add("unlocked");
+
+        state.order = {
+          target: "ticket",
+          name: "Maden Bileti",
+          required: 1,
+          delivered: 0,
+          description: "Maden Adası'na geçmek için bir bilete ihtiyacın var."
+        };
+        refreshOrderUI();
+        alert("Seviye 2 tamamlandı! Şimdi Seviye 3: Maden Bileti.");
+      } else if (state.level === 3) {
+        // Level 3 tamamlandı → Maden Adası açılır
+        addLog("Seviye 3 tamamlandı! Maden Adası açıldı.");
+        btnMine.disabled = false;
+        btnMine.textContent = "Maden Adası'na Git";
+        alert("Maden Bileti hazır. Artık Maden Adası'na geçebilirsin. (Üstteki butona bak.)");
+        // İstersen burada state.level = 4 yapıp ileride yeni sipariş kurgulayabiliriz.
       }
     }
 
